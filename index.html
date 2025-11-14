@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Amigo Secreto</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      padding-top: 40px;
+    }
+    .card {
+      background: white;
+      width: 90%;
+      max-width: 500px;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.15);
+    }
+    textarea {
+      width: 100%;
+      height: 120px;
+      resize: none;
+      padding: 10px;
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      border: none;
+      background: #4a67ff;
+      color: white;
+      font-size: 16px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #314bff;
+    }
+    .result {
+      white-space: pre-wrap;
+      background: #eef0ff;
+      padding: 15px;
+      margin-top: 20px;
+      border-radius: 8px;
+      display: none;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h2>Gerador de Amigo Secreto</h2>
+
+  <div id="setup">
+    <p>Digite os participantes (um por linha):</p>
+    <textarea id="lista"></textarea>
+
+    <button onclick="gerar()">Gerar links individuais</button>
+    <div id="saida" class="result"></div>
+  </div>
+
+  <div id="view" class="hidden">
+    <h3>Seu Amigo Secreto é:</h3>
+    <h2 id="amigo" style="text-align:center; font-size: 28px; margin-top:20px;"></h2>
+  </div>
+</div>
+
+<script>
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function encode(str) {
+  return btoa(unescape(encodeURIComponent(str)));
+}
+
+function decode(str) {
+  return decodeURIComponent(escape(atob(str)));
+}
+
+// --- Modo visualização (quando abrir com token) ---
+const url = new URL(window.location.href);
+if (url.searchParams.has("t")) {
+  document.getElementById("setup").classList.add("hidden");
+  document.getElementById("view").classList.remove("hidden");
+
+  const decoded = decode(url.searchParams.get("t"));
+  document.getElementById("amigo").textContent = decoded;
+}
+
+// --- Modo gerador ---
+function gerar() {
+  let raw = document.getElementById("lista").value.trim();
+
+  if (!raw) {
+    alert("Digite os nomes!");
+    return;
+  }
+
+  let nomes = raw.split("\n").map(n => n.trim()).filter(n => n);
+
+  if (nomes.length < 2) {
+    alert("Mínimo de 2 participantes!");
+    return;
+  }
+
+  let shuffled = shuffle([...nomes]);
+
+  // impede tirar a si mesmo
+  for (let i = 0; i < nomes.length; i++) {
+    if (nomes[i] === shuffled[i]) {
+      shuffled = shuffle([...nomes]);
+      i = -1;
+    }
+  }
+
+  let base = window.location.origin + window.location.pathname;
+  let texto = "Links individuais:\n\n";
+
+  for (let i = 0; i < nomes.length; i++) {
+    const amigo = shuffled[i];
+    const token = encode(amigo);
+    const link = `${base}?t=${token}`;
+    texto += `${nomes[i]}:\n${link}\n\n`;
+  }
+
+  let box = document.getElementById("saida");
+  box.style.display = "block";
+  box.textContent = texto;
+}
+</script>
+
+</body>
+</html>
